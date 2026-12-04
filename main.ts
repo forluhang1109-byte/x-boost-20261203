@@ -45,9 +45,10 @@ if (!Array.isArray(posts)) {
 if (posts.length < 1 || posts.length > 4) {
   fail(`POSTS.json must name 1 to 4 posts (found ${posts.length})`);
 }
+const statusUrl = /^https:\/\/x\.com\/[^/]+\/status\/\d+$/;
 for (const post of posts) {
-  if (typeof post !== "string" || !post.startsWith("https://x.com/")) {
-    fail(`every post must be an https://x.com/ URL (found ${JSON.stringify(post)})`);
+  if (typeof post !== "string" || !statusUrl.test(post)) {
+    fail(`every post must be an https://x.com/<handle>/status/<id> URL (found ${JSON.stringify(post)})`);
   }
 }
 
