@@ -1,0 +1,60 @@
+// Entry for the make.fun X boost bounty (boost-x-daily-20261203-0800).
+// Node 22, standard library only. The entry itself is the four X posts;
+// this program only validates POSTS.json and copies it into the output
+// directory, then exits 0. The house reads POSTS.json from the repository
+// and each post's reposts, quotes and likes from X. Nothing this program
+// writes is scored.
+//
+// Local run:
+//   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
+
+import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const botDir = process.env.MAKEFUN_BOT_DIR ?? "/bot";
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const postsPath = join(botDir, "POSTS.json");
+
+function fail(message: string): never {
+  console.error(`main.ts: ${message}`);
+  process.exit(1);
+}
+
+let raw: string;
+try {
+  raw = readFileSync(postsPath, "utf8");
+} catch (err) {
+  fail(`cannot read ${postsPath}: ${(err as Error).message}`);
+}
+
+let data: unknown;
+try {
+  data = JSON.parse(raw!);
+} catch (err) {
+  fail(`POSTS.json is not valid JSON: ${(err as Error).message}`);
+}
+
+if (typeof data !== "object" || data === null || Array.isArray(data)) {
+  fail("POSTS.json must hold an object with a posts array");
+}
+
+const posts = (data as { posts?: unknown }).posts;
+if (!Array.isArray(posts)) {
+  fail("POSTS.json must hold an object with a posts array");
+}
+if (posts.length < 1 || posts.length > 4) {
+  fail(`POSTS.json must name 1 to 4 posts (found ${posts.length})`);
+}
+for (const post of posts) {
+  if (typeof post !== "string" || !post.startsWith("https://x.com/")) {
+    fail(`every post must be an https://x.com/ URL (found ${JSON.stringify(post)})`);
+  }
+}
+
+mkdirSync(outputDir, { recursive: true });
+
+try {
+  copyFileSync(postsPath, join(outputDir, "POSTS.json"));
+} catch (err) {
+  fail(`could not copy POSTS.json to ${outputDir}: ${(err as Error).message}`);
+}
